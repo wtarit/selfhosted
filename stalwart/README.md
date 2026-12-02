@@ -43,15 +43,35 @@ a VPS set up with [`deploy/bootstrap.sh`](../deploy/README.md).
    open <http://localhost:8080>.
 4. In the wizard: the mail hostname and domain, RocksDB storage (the
    default), the internal account directory, logging to **Console** (read
-   with `docker compose logs`), and a TLS certificate and DKIM keys.
-5. DNS resolver, in the web admin (Settings > Network > DNS > DNS Resolver):
-   **Custom**, two servers at `172.30.53.53` port 53, one over UDP and one
-   over TCP. The large public resolvers are refused by DNS blocklists such as
-   Spamhaus, and Stalwart needs a validating resolver over TCP for DNSSEC.
-6. Outgoing mail through the relay: an `MtaRoute` of type Relay (host, port
-   587, Basic auth), selected by the outbound routing strategy.
-7. Publish the DNS records Stalwart lists for the domain (MX, DKIM, and so on).
+   with `docker compose logs`), and a TLS certificate and DKIM keys. Skip
+   automatic DNS. Restart the container afterwards
+   (`sudo docker compose restart stalwart`) to leave bootstrap mode.
+5. TLS certificate names, at `/admin/Management/x:Domain` > the domain > TLS:
+   set **Additional Hostnames** to `mail` (the mail hostname's first label).
+   Left empty, Stalwart also requests `mta-sts`, `ua-auto-config`,
+   `autoconfig` and `autodiscover` under the domain, and the whole
+   certificate fails while any of them does not resolve to this host. Add
+   them once their DNS points here, then restart.
+6. DNS resolver, at `/admin/Settings/x:DnsResolver`: **Custom**, two servers
+   at `172.30.53.53` port 53, one over UDP and one over TCP. The large public
+   resolvers are refused by DNS blocklists such as Spamhaus, and Stalwart
+   needs a validating resolver over TCP for DNSSEC.
+7. Outgoing mail through the relay:
+   - `/admin/Settings/x:MtaRoute`: a route of type **Relay** named after the
+     relay (for example `mailgun`), the relay's host, port 465, protocol
+     SMTP, implicit TLS on, invalid certificates not allowed, and Basic auth.
+     For the secret, choose type **EnvironmentVariable** with the name
+     `MAILGUN_SMTP_PASSWORD` (set in `.env`). Implicit TLS on 465 avoids
+     STARTTLS, which the default TLS strategy treats as optional.
+   - `/admin/Settings/x:MtaOutboundStrategy`: in **Route**, change the final
+     else from `'mx'` to the route's name in quotes. In **TLS**, delete the
+     rule that switches to `'invalid-tls'` after a TLS error, so the relay
+     connection never accepts an invalid certificate.
+8. Publish the DNS records Stalwart lists for the domain (MX, DKIM, and so on).
    Keep the relay's SPF include.
+
+Changing `.env` needs `sudo docker compose up -d` in this folder; a restart
+does not reread it.
 
 Checks:
 

@@ -11,6 +11,7 @@ services:
     stop_grace_period: 1m # up to 1 minute to close RocksDB cleanly; it usually exits in seconds
     environment:
       STALWART_PUBLIC_URL: ${STALWART_PUBLIC_URL:?} # see .env.sample
+      MAILGUN_SMTP_PASSWORD: ${MAILGUN_SMTP_PASSWORD:?}
     ports:
       - 25:25 # SMTP from other mail servers
       - 465:465 # submission over TLS, from mail apps
