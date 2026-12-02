@@ -10,6 +10,7 @@ updates:
       - "vaultwarden/" # Location of package manifests
       - "uptimekuma/"
       - "postiz/"
+      - "stalwart/"
     schedule:
       interval: "weekly"
     ignore:
